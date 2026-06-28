@@ -15,12 +15,27 @@
 
         <section class="chat-container">
             <div class="chat-header">Ask anything. Your local AI demo is ready.</div>
+            <div class="settings-panel">
+                <div class="settings-row">
+                    <label>
+                        Provider
+                        <select id="providerSelect">
+                            <option value="openai">OpenAI</option>
+                        </select>
+                    </label>
+                    <label>
+                        API Key
+                        <input id="apiKeyInput" type="password" placeholder="Paste your OpenAI API key" />
+                    </label>
+                </div>
+                <div id="statusText" class="status-text">Paste an API key to use real AI answers.</div>
+            </div>
             <div class="chat-window" id="chatWindow" aria-live="polite"></div>
             <div class="chat-input-row">
                 <textarea id="userInput" placeholder="Type a question or say hello..." rows="1"></textarea>
                 <button id="sendBtn">Send</button>
             </div>
-            <p class="note">This demo is local and does not require an API key. For a full AI backend, connect it to a service like OpenAI or Gemini.</p>
+            <p class="note">This demo supports real AI replies via OpenAI. Your API key stays in your browser and is not stored by this page.</p>
         </section>
     </div>
 
@@ -28,6 +43,9 @@
         const chatWindow = document.getElementById('chatWindow');
         const userInput = document.getElementById('userInput');
         const sendBtn = document.getElementById('sendBtn');
+        const providerSelect = document.getElementById('providerSelect');
+        const apiKeyInput = document.getElementById('apiKeyInput');
+        const statusText = document.getElementById('statusText');
 
         function addMessage(author, text) {
             const bubble = document.createElement('div');
@@ -35,43 +53,133 @@
             bubble.innerHTML = `<span>${text}</span>`;
             chatWindow.appendChild(bubble);
             chatWindow.scrollTop = chatWindow.scrollHeight;
+            return bubble;
+        }
+
+        function setStatus(text, isError = false) {
+            statusText.textContent = text;
+            statusText.style.color = isError ? '#ff6b6b' : '#c9ccd6';
         }
 
         function generateReply(message) {
-            const text = message.toLowerCase();
+            const text = message.trim();
+            const lower = text.toLowerCase();
 
-            if (!text.trim()) {
+            if (!lower) {
                 return 'Please type a question so I can help.';
             }
-            if (text.includes('hello') || text.includes('hi')) {
+
+            const knowledgeBase = {
+                'what is html': 'HTML stands for HyperText Markup Language. It defines the structure of web pages, including headings, paragraphs, links, and images.',
+                'what is css': 'CSS stands for Cascading Style Sheets. It controls the layout, colors, fonts, and visual style of a website.',
+                'what is javascript': 'JavaScript is a programming language used to make websites interactive, run logic in the browser, and update page content dynamically.',
+                'what is ai': 'AI stands for Artificial Intelligence. It refers to computer systems that can perform tasks that normally require human intelligence, such as understanding language or recognizing patterns.',
+                'what is machine learning': 'Machine learning is a subset of AI where systems learn from data to improve performance over time without being explicitly programmed for every case.',
+                'who are you': 'I am a demo AI assistant built into this website, inspired by ChatGPT and Gemini.',
+                'what is the capital of france': 'The capital of France is Paris.',
+                'what is the capital of japan': 'The capital of Japan is Tokyo.',
+                'what is the capital of the united states': 'The capital of the United States is Washington, D.C.',
+                'tell me a joke': 'Why did the developer go broke? Because he used up all his cache.',
+                'how do i make a website': 'To make a website, start with HTML for structure, use CSS for styling, and add JavaScript for interactivity. Host it on a web server or service like GitHub Pages.',
+                'how do i center a div': 'You can center a div using CSS like this: display:flex; justify-content:center; align-items:center; on its parent container.',
+            };
+
+            if (knowledgeBase[lower]) {
+                return knowledgeBase[lower];
+            }
+
+            if (lower.match(/what is (\d+) \+ (\d+)/)) {
+                const parts = lower.match(/what is (\d+) \+ (\d+)/);
+                const result = Number(parts[1]) + Number(parts[2]);
+                return `The answer is ${result}.`;
+            }
+
+            if (lower.includes('hello') || lower.includes('hi')) {
                 return 'Hi there! I am your browser-based AI assistant. What would you like to talk about?';
             }
-            if (text.includes('your name') || text.includes('who are you')) {
+
+            if (lower.includes('your name') || lower.includes('who are you')) {
                 return 'I am a demo AI assistant built into this website, inspired by ChatGPT and Gemini.';
             }
-            if (text.includes('help') || text.includes('can you')) {
-                return 'I can answer simple prompts, explain ideas, and give code or project suggestions. Try asking about HTML, CSS, JavaScript, or website ideas.';
+
+            if (lower.includes('help') || lower.includes('can you')) {
+                return 'I can answer many general questions, explain coding concepts, and offer guidance. For a broader AI, you can connect this page to an actual language model API.';
             }
-            if (text.includes('js') || text.includes('javascript') || text.includes('code')) {
-                return 'I can help with JavaScript examples, website features, and small scripts. Ask for a specific feature and I will describe it.';
+
+            if (lower.includes('js') || lower.includes('javascript') || lower.includes('code')) {
+                return 'I can help with JavaScript examples, website features, and small scripts. Ask for a specific feature and I will explain how to build it.';
             }
-            if (text.includes('what is') || text.includes('who is') || text.includes('define')) {
-                return 'That is a great question! I can give a short summary, but for full AI power, connect this page to a cloud model.';
+
+            if (lower.includes('what is') || lower.includes('who is') || lower.includes('define')) {
+                return 'That is a great question! I can give a short, useful summary for many topics. For stronger answers, connect to a cloud AI model like OpenAI or Gemini.';
             }
-            if (text.includes('tell me a joke')) {
-                return 'Why did the developer go broke? Because he used up all his cache.';
-            }
-            return 'This is a browser-powered demo response. For a stronger AI, connect the interface to an actual language model API.';
+
+            return 'I am a demo assistant using built-in patterns. For more accurate answers, add a real AI backend or ask a specific question about web development or programming.';
         }
 
-        function sendMessage() {
+        async function fetchOpenAIReply(message) {
+            const apiKey = apiKeyInput.value.trim();
+            if (!apiKey) {
+                throw new Error('API key is empty. Paste your OpenAI API key to use real AI replies.');
+            }
+
+            const response = await fetch('https://api.openai.com/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${apiKey}`,
+                },
+                body: JSON.stringify({
+                    model: 'gpt-3.5-turbo',
+                    messages: [
+                        { role: 'system', content: 'You are a helpful assistant.' },
+                        { role: 'user', content: message },
+                    ],
+                    temperature: 0.7,
+                }),
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(errorText || 'OpenAI request failed.');
+            }
+
+            const data = await response.json();
+            const reply = data.choices?.[0]?.message?.content?.trim();
+            return reply || 'OpenAI returned an empty response.';
+        }
+
+        async function sendMessage() {
             const message = userInput.value.trim();
             if (!message) return;
             addMessage('user', message);
             userInput.value = '';
-            setTimeout(() => {
-                addMessage('bot', generateReply(message));
-            }, 300);
+            userInput.disabled = true;
+            sendBtn.disabled = true;
+            setStatus('Preparing response...');
+
+            const apiKey = apiKeyInput.value.trim();
+            const useRealAI = apiKey && providerSelect.value === 'openai';
+            const botBubble = addMessage('bot', useRealAI ? 'Thinking...' : 'Typing...');
+
+            try {
+                if (useRealAI) {
+                    setStatus('Sending request to OpenAI...');
+                    const reply = await fetchOpenAIReply(message);
+                    botBubble.querySelector('span').textContent = reply;
+                    setStatus('Answered by OpenAI.');
+                } else {
+                    botBubble.querySelector('span').textContent = generateReply(message);
+                    setStatus('Answered by local demo. Paste an API key to use OpenAI.');
+                }
+            } catch (error) {
+                botBubble.querySelector('span').textContent = `AI request failed: ${error.message}`;
+                setStatus('Real AI request failed.', true);
+            } finally {
+                userInput.disabled = false;
+                sendBtn.disabled = false;
+                userInput.focus();
+            }
         }
 
         sendBtn.addEventListener('click', sendMessage);
@@ -80,6 +188,11 @@
                 event.preventDefault();
                 sendMessage();
             }
+        });
+
+        apiKeyInput.addEventListener('input', () => {
+            const hasKey = apiKeyInput.value.trim().length > 0;
+            setStatus(hasKey ? 'OpenAI API key detected. Real AI is enabled.' : 'Paste an API key to use real AI answers.');
         });
 
         addMessage('bot', 'Hello! I am your AI-style assistant. Ask me anything or say hi.');
