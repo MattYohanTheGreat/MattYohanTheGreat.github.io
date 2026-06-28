@@ -1,27 +1,88 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Matt's Website</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matt AI Chat</title>
     <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
+    <div class="page-shell">
+        <header>
+            <h1>Matt AI Chat</h1>
+            <p>Experience a ChatGPT/Gemini-style assistant in your browser.</p>
+        </header>
 
-    <h1>Welcome to my website 🚀</h1>
-
-    <p>
-        This website is for Matt Yohan.
-    </p>
-
-    <button onclick="hello()">
-        Click me
-    </button>
+        <section class="chat-container">
+            <div class="chat-header">Ask anything. Your local AI demo is ready.</div>
+            <div class="chat-window" id="chatWindow" aria-live="polite"></div>
+            <div class="chat-input-row">
+                <textarea id="userInput" placeholder="Type a question or say hello..." rows="1"></textarea>
+                <button id="sendBtn">Send</button>
+            </div>
+            <p class="note">This demo is local and does not require an API key. For a full AI backend, connect it to a service like OpenAI or Gemini.</p>
+        </section>
+    </div>
 
     <script>
-        function hello() {
-            alert("Hello from GitHub Pages!");
-        }
-    </script>
+        const chatWindow = document.getElementById('chatWindow');
+        const userInput = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
 
+        function addMessage(author, text) {
+            const bubble = document.createElement('div');
+            bubble.className = 'chat-bubble ' + author;
+            bubble.innerHTML = `<span>${text}</span>`;
+            chatWindow.appendChild(bubble);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        function generateReply(message) {
+            const text = message.toLowerCase();
+
+            if (!text.trim()) {
+                return 'Please type a question so I can help.';
+            }
+            if (text.includes('hello') || text.includes('hi')) {
+                return 'Hi there! I am your browser-based AI assistant. What would you like to talk about?';
+            }
+            if (text.includes('your name') || text.includes('who are you')) {
+                return 'I am a demo AI assistant built into this website, inspired by ChatGPT and Gemini.';
+            }
+            if (text.includes('help') || text.includes('can you')) {
+                return 'I can answer simple prompts, explain ideas, and give code or project suggestions. Try asking about HTML, CSS, JavaScript, or website ideas.';
+            }
+            if (text.includes('js') || text.includes('javascript') || text.includes('code')) {
+                return 'I can help with JavaScript examples, website features, and small scripts. Ask for a specific feature and I will describe it.';
+            }
+            if (text.includes('what is') || text.includes('who is') || text.includes('define')) {
+                return 'That is a great question! I can give a short summary, but for full AI power, connect this page to a cloud model.';
+            }
+            if (text.includes('tell me a joke')) {
+                return 'Why did the developer go broke? Because he used up all his cache.';
+            }
+            return 'This is a browser-powered demo response. For a stronger AI, connect the interface to an actual language model API.';
+        }
+
+        function sendMessage() {
+            const message = userInput.value.trim();
+            if (!message) return;
+            addMessage('user', message);
+            userInput.value = '';
+            setTimeout(() => {
+                addMessage('bot', generateReply(message));
+            }, 300);
+        }
+
+        sendBtn.addEventListener('click', sendMessage);
+        userInput.addEventListener('keydown', event => {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        });
+
+        addMessage('bot', 'Hello! I am your AI-style assistant. Ask me anything or say hi.');
+    </script>
 </body>
 </html>
