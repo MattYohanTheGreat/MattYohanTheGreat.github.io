@@ -9,12 +9,14 @@
 <body>
     <div class="page-shell">
         <header>
+            <div class="hero-badge">AI Chat Demo</div>
             <h1>Matt AI Chat</h1>
-            <p>Experience a ChatGPT/Gemini-style assistant in your browser.</p>
+            <p>Interactive assistant built for your browser, with optional OpenAI integration.</p>
+            <div class="hero-meta">Fast local responses, plus real AI when you add a key.</div>
         </header>
 
         <section class="chat-container">
-            <div class="chat-header">Ask anything. Your local AI demo is ready.</div>
+            <div class="chat-header">Ready for smarter answers. Paste an OpenAI key to unlock real AI.</div>
             <div class="settings-panel">
                 <div class="settings-row">
                     <label>
@@ -32,10 +34,10 @@
             </div>
             <div class="chat-window" id="chatWindow" aria-live="polite"></div>
             <div class="chat-input-row">
-                <textarea id="userInput" placeholder="Type a question or say hello..." rows="1"></textarea>
+                <textarea id="userInput" placeholder="Ask a question or say hi..." rows="1"></textarea>
                 <button id="sendBtn">Send</button>
             </div>
-            <p class="note">This demo supports real AI replies via OpenAI. Your API key stays in your browser and is not stored by this page.</p>
+            <p class="note">API keys are used only in your browser session. No key is ever saved by this page.</p>
         </section>
     </div>
 
